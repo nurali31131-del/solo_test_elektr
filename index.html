@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Nazariy Elektrotexnika — Test</title>
+<style>
+:root {
+  --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a;
+  --border: #2e3350; --accent: #4f6ef7; --accent2: #6c8afb;
+  --green: #22c55e; --red: #ef4444; --yellow: #facc15;
+  --text: #e8eaf6; --muted: #7b83ab; --radius: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh; -webkit-text-size-adjust: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.screen { display: none; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+.screen.active { display: flex; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; padding: 32px 24px; width: 100%; max-width: 440px;
+  box-shadow: 0 20px 60px rgba(79,110,247,0.1);
+}
+.logo { font-size: 48px; text-align: center; margin-bottom: 12px; }
+h1 { font-size: 22px; font-weight: 800; text-align: center; margin-bottom: 6px; }
+h2 { font-size: 18px; font-weight: 700; margin-bottom: 18px; }
+.sub { color: var(--muted); font-size: 13px; text-align: center; margin-bottom: 24px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+.field input, .field select {
+  width: 100%; padding: 13px 14px; background: var(--surface2);
+  border: 1.5px solid var(--border); border-radius: var(--radius);
+  color: var(--text); font-size: 16px; outline: none; font-family: inherit;
+  -webkit-appearance: none;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.btn {
+  width: 100%; padding: 15px; background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; border-radius: var(--radius); color: #fff; font-size: 16px;
+  font-weight: 700; cursor: pointer; font-family: inherit; min-height: 52px; margin-top: 6px;
+}
+.btn:active { transform: scale(0.97); }
+.btn-outline {
+  width: 100%; padding: 13px; background: transparent;
+  border: 1.5px solid var(--border); border-radius: var(--radius);
+  color: var(--muted); font-size: 14px; font-weight: 600;
+  cursor: pointer; font-family: inherit; min-height: 48px; margin-top: 8px;
+}
+.btn-outline:active { background: var(--surface2); }
+
+/* QUIZ */
+#quiz-screen { display: none; flex-direction: column; padding: 14px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); min-height: 100vh; }
+.quiz-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; max-width: 720px; width: 100%; margin-left: auto; margin-right: auto; }
+.progress-wrap { flex: 1; }
+.prog-label { font-size: 12px; color: var(--muted); margin-bottom: 5px; display: flex; justify-content: space-between; }
+.prog-bar { height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width .4s; }
+.timer-badge {
+  background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 8px 12px; font-size: 18px; font-weight: 700;
+  min-width: 56px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.timer-badge.urgent { color: var(--red); border-color: var(--red); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+.q-card { max-width: 720px; width: 100%; margin: 0 auto; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px 18px; }
+.q-num { font-size: 11px; font-weight: 700; color: var(--accent2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+.q-text { font-size: 15px; line-height: 1.65; margin-bottom: 20px; font-weight: 500; }
+.opts { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+.opt-btn {
+  width: 100%; text-align: left; padding: 13px 15px; background: var(--surface2);
+  border: 1.5px solid var(--border); border-radius: var(--radius); color: var(--text);
+  font-size: 14px; cursor: pointer; display: flex; align-items: flex-start;
+  gap: 10px; line-height: 1.5; font-family: inherit; -webkit-appearance: none; min-height: 50px;
+  transition: border-color .15s, background .15s;
+}
+.opt-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(79,110,247,.08); }
+.opt-btn:active:not(:disabled) { transform: scale(0.98); }
+.opt-letter {
+  min-width: 24px; height: 24px; border-radius: 6px; background: var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 2px;
+}
+.opt-btn.correct { border-color: var(--green); background: rgba(34,197,94,.1); }
+.opt-btn.correct .opt-letter { background: var(--green); color: #fff; }
+.opt-btn.wrong { border-color: var(--red); background: rgba(239,68,68,.1); }
+.opt-btn.wrong .opt-letter { background: var(--red); color: #fff; }
+.opt-btn:disabled { cursor: default; }
+.nav-row { max-width: 720px; width: 100%; margin: 12px auto 0; display: flex; justify-content: flex-end; }
+.next-btn {
+  padding: 11px 26px; background: var(--accent); border: none;
+  border-radius: var(--radius); color: #fff; font-size: 14px; font-weight: 600;
+  cursor: pointer; font-family: inherit; min-height: 46px;
+}
+
+/* RESULT */
+#result-screen { display: none; flex-direction: column; align-items: center; padding: 20px 16px; padding-bottom: calc(32px + env(safe-area-inset-bottom)); min-height: 100vh; }
+.result-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px 18px; width: 100%; max-width: 720px; }
+.big-pct {
+  font-size: 72px; font-weight: 800; text-align: center; line-height: 1;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.result-sub { text-align: center; color: var(--muted); font-size: 14px; margin-top: 6px; margin-bottom: 22px; }
+.stats-row { display: flex; gap: 8px; margin-bottom: 20px; }
+.stat { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 8px; text-align: center; }
+.stat .v { font-size: 22px; font-weight: 700; }
+.stat .v.g { color: var(--green); } .stat .v.r { color: var(--red); } .stat .v.y { color: var(--yellow); }
+.stat .l { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+/* LB */
+.lb-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; margin-top: 20px; display: flex; align-items: center; gap: 6px; }
+.lb-item { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 7px; }
+.lb-item.me { border-color: var(--accent); background: rgba(79,110,247,.07); }
+.lb-rank { font-size: 18px; min-width: 26px; text-align: center; }
+.lb-name { flex: 1; font-weight: 600; font-size: 14px; }
+.lb-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.lb-score { font-size: 18px; font-weight: 800; color: var(--accent2); }
+.lb-empty { color: var(--muted); font-size: 14px; padding: 16px; text-align: center; }
+
+/* Errors */
+.errors-section { margin-top: 20px; }
+.errors-toggle { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; cursor: pointer; width: 100%; text-align: left; color: var(--text); font-size: 14px; font-weight: 600; font-family: inherit; display: flex; justify-content: space-between; align-items: center; }
+.errors-toggle:hover { border-color: var(--accent); }
+.errors-body { display: none; margin-top: 8px; }
+.errors-body.open { display: block; }
+.err-item { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 8px; }
+.err-q { font-size: 13px; line-height: 1.5; margin-bottom: 8px; font-weight: 500; }
+.err-answers { font-size: 12px; }
+.err-chosen { color: var(--red); margin-bottom: 4px; }
+.err-correct { color: var(--green); }
+
+.toast {
+  position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%;
+  transform: translateX(-50%); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 99px; padding: 10px 20px; font-size: 13px; color: var(--muted);
+  display: none; white-space: nowrap; z-index: 100;
+}
+</style>
+</head>
+<body>
+
+<!-- 1. BOSH SAHIFA -->
+<div id="home-screen" class="screen active">
+  <div class="card">
+    <div class="logo">⚡</div>
+    <h1>Nazariy Elektrotexnika</h1>
+    <p class="sub">O'z bilimingizni sinab ko'ring</p>
+    <div class="field">
+      <label>Ismingiz</label>
+      <input type="text" id="name-input" placeholder="Ismingizni kiriting" maxlength="30" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Savol guruhi</label>
+      <select id="group-input">
+        <option value="0,30">1-guruh: 1–30-savollar</option>
+        <option value="30,60">2-guruh: 31–60-savollar</option>
+        <option value="60,90">3-guruh: 61–90-savollar</option>
+        <option value="90,120">4-guruh: 91–120-savollar</option>
+        <option value="120,150">5-guruh: 121–150-savollar</option>
+        <option value="150,180">6-guruh: 151–180-savollar</option>
+        <option value="180,198">7-guruh: 181–198-savollar</option>
+        <option value="random">🎲 Tasodifiy (barcha)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Savollar soni</label>
+      <select id="count-input">
+        <option value="10">10 ta savol</option>
+        <option value="20" selected>20 ta savol</option>
+        <option value="30">30 ta savol</option>
+        <option value="all">Barcha savollar</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Har savolga vaqt (soniya)</label>
+      <input type="number" id="time-input" min="10" max="300" value="60">
+    </div>
+    <button class="btn" onclick="startTest()">🚀 Testni boshlash</button>
+  </div>
+</div>
+
+<!-- 2. QUIZ -->
+<div id="quiz-screen">
+  <div class="quiz-header">
+    <div class="progress-wrap">
+      <div class="prog-label">
+        <span id="prog-text">1 / 20</span>
+        <span id="score-live">✅ 0 &nbsp; ❌ 0</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div class="timer-badge" id="timer-badge">60</div>
+  </div>
+  <div class="q-card">
+    <div class="q-num" id="q-number">Savol 1</div>
+    <div class="q-text" id="q-text"></div>
+    <ul class="opts" id="options-list"></ul>
+  </div>
+  <div class="nav-row">
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()" style="display:none">Keyingisi →</button>
+  </div>
+</div>
+
+<!-- 3. NATIJA -->
+<div id="result-screen">
+  <div class="result-card">
+    <div class="big-pct" id="big-score">0%</div>
+    <div class="result-sub" id="score-label">Natijangiz</div>
+    <div class="stats-row">
+      <div class="stat"><div class="v g" id="r-correct">0</div><div class="l">To'g'ri</div></div>
+      <div class="stat"><div class="v r" id="r-wrong">0</div><div class="l">Noto'g'ri</div></div>
+      <div class="stat"><div class="v y" id="r-skipped">0</div><div class="l">O'tkazildi</div></div>
+      <div class="stat"><div class="v" id="r-total">0</div><div class="l">Jami</div></div>
+    </div>
+
+    <div class="lb-title">📊 Reytingim (shu guruh)</div>
+    <div id="global-lb"></div>
+
+    <div class="errors-section">
+      <button class="errors-toggle" onclick="toggleErrors()">
+        <span>📋 Xatolar tafsiloti</span>
+        <span id="errors-arrow">▼</span>
+      </button>
+      <div class="errors-body" id="errors-body">
+        <div id="errors-content" style="margin-top:8px;"></div>
+      </div>
+    </div>
+    <button class="btn" style="margin-top:16px;" onclick="goHome()">🔄 Qaytadan</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const QUESTIONS = [
+  {"q": "Voltmetr qarshilik uchlaridagi kuchlanishni to‘gri o‘lchashi uchun unga nisbatan qanday ulanadi?", "options": ["Пaralel", "Ketma-ket", "Paralel va ketma-ket", "Aralash"]},
+  {"q": "Zanjir uchlaridagi kuchlanishni 2 marta oshirganda ajralgan quvvat 4 marta oshdi. Zanjirdan o‘tayotgan tok kuchi o‘zgaradimi?", "options": ["2 marta oshadi", "4 marta oshadi", "2 marta kamayadi", "4 marta kamayadi"]},
+  {"q": "Agar kuchaytirish koeffitsienti 500 ga, to‘rdagi kuchlanish o‘zgarishi 50 V ga teng bo‘lsa, anoddagi kuchlanish o‘zgarishini hisoblang.", "options": ["25000", "550", "200000", "5000"]},
+  {"q": "3500 o‘ramga ega bo‘lgan transformator ikkilamchi cho‘lјamining uchlaridagi kuchlanish 105 V bo‘lsa, 1000 o‘ramga ega bo‘lgan birinchi cho‘lјamning uchlaridagi kuchlanish nimaga teng?", "options": ["105", "30", "70", "60"]},
+  {"q": "Kuchlanishni 220 V dan 660 V gacha kuchaytiruvchi transformatorning birinchi cho‘lјamida 850 o‘ram bor. Ikkinchi cho‘lјamida o‘ramlar soni nechta?", "options": ["2550", "3500", "4000", "1050"]},
+  {"q": "Magnit maydonida uchib borayotgan zaryadlangan zarrachaga Lorens kuchi ta’sir etadi. Agar magnit maydonning induksiyasi 2 marta va zaryad tengligini xam 2 marta oshirsak, zaryadlangan zarrachaga ta’sir etuvchi kuch єanday o‘zgaradi? Induksiya vektori zaryad tezligiga perpendikulyar yo‘nalgan. Berilgan javoblardan to‘јrisini toping.", "options": ["4 marta oshadi", "4 marta kamayadi", "2 marta kamayadi", "2 marta oshadi"]},
+  {"q": "Radiostansiyaning peredatchigi 6 106 Gs chastotada ishlaydi. Agar s=300000 km/s bo‘lsa, elektromagnit to‘lqin uzunligi topilsin.", "options": ["50", "18", "20", "30"]},
+  {"q": "Magnit maydon oqmi ortadi, agar ... 1. magnit maydon induksiyasi ortsa 2. magnit maydon induksiyasi kamaysa 3. magnit maydonni kesib o‘tuvchi yuza kamaysa 4. magnit aydonni kesib o‘tuvchi yuza oshsa", "options": ["1,4", "1", "2", "1,3"]},
+  {"q": "Elektr tokining quvvati ......", "options": ["Tok kuchi va kuchlanishga bog’liq.", "Faqat tok kuchiga bog’liq", "Faqat kuchlanishga bog’liq.", "Faqat єshilikga bog’liq."]},
+  {"q": "Berilgan o‘lchov birliklar orasidan induktivlik koeffitsientining o‘lchov birligini toping.", "options": ["Genri", "Veber", "Volt", "tesla"]},
+  {"q": "Kirish kuchlanishi 110 V ga, chiqish kuchlanishi 220 V ga teng bo‘lgan kuchaytirgichning kuchaytirish koeffitsientini aniqlab bering.", "options": ["2", "22", "110", "330"]},
+  {"q": "Kuchaytirish koeffitsienti 10 ga, anoddagi kuchlanish o‘zgarishi 220 V ga teng bo‘lgan kuchaytirgichning to‘rdagi kuchlanishini aniqlab bering.", "options": ["22", "2200", "230", "210"]},
+  {"q": "250 va 190 Om qarshilikka ega bo‘lgan ikkita elektr lampasi 220 V kuchlanishli tok manbaiga ketma-ket ulangan. Lampalardagi tok kuchini hisoblang?", "options": ["0,5", "0,4", "0,3", "0,2"]},
+  {"q": "Zanjir bir qismidagi tok kuchi ……….. .", "options": ["Kuchlanishga to‘g’ri va qarshilikka teskari proporsional.", "Kuchlanish va qarshilik ko‘paytmasiga teng;", "qarshilikka to‘g’ri va kuchlanishga teskari proporsional.", "o‘tkazgichdan vaqt birligida o‘tgan zaryad miqdoriga teng."]},
+  {"q": "To‘g’ri javobni toping: o‘tkazgich kesim yuzasi 2 marta ortganda , uning qarshiligi ………………………… .", "options": ["2 marta kamayadi", "2 marta ortadi", "4 marta kamayadi", "4 marta ortadi"]},
+  {"q": "To‘g’ri javobni toping: Tebranish konturining tebranish davri, oshadi, agar .... 1. elektr sig’imi oshsa 2. elektr sig’imi kamaysa 3. induktivlik oshsa 4. Induktivlik kamaysa.", "options": ["1,3", "1,4", "2,3", "2,4"]},
+  {"q": "Uzunligi 0,7 m bo‘lgan o‘tkazgich indukцiyasi 0,1 Tl ga teng bo‘lgan magnit maydon kuch chiziєlariga tik ravishda joylashtirilgan. o‘tkazgichdan 70 A tok o‘tganda unga ta’sir эtuvchi kuch topilsin.", "options": ["4,9", "0,49", "1", "0,1"]},
+  {"q": "Kuchaytiruvchi transformator yordamida 22 V li kuchlanishni 110 V gacha kuchaytirish mumkin. Agar transformator birlamchi cho‘lg’ami 200 o‘ramdan iborat bo‘lsa, uning ikkilamchi cho‘lјamidagi o‘ramlar soni qancha?", "options": ["1000", "2000", "3000", "400"]},
+  {"q": "Kuchaytirish koeffitsientlari mos ravishda 10, 35 va 20 ga teng bo‘lgan uch kaskadli kuchaytirgichning umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["7000", "3500", "1000", "5000"]},
+  {"q": "To‘g’ri javobni toping: Elektron zaryadining qiymati nimaga teng? 9,65 x 104 kl/mol 2. 9,11 x 10-31kg 3. 3,00 x 108 m/s 4. 1,602 x 10-19 kl", "options": ["1", "2", "3", "4"]},
+  {"q": "To‘g’ri javobni toping: o‘tkazgich uzunligi 4 marta organda, uning qarshiligi qanday o‘zgaradi?", "options": ["4 marta ortadi", "4 marta kamayadi", "6 marta ortadi", "6 marta kamayadi"]},
+  {"q": "Metall o‘tkazgichdan tok o‘tganda qanday ta’sirlar kuzatiladi?", "options": ["qizishi va magnit ta’sirlar.", "qizishi va kimyoviy ta’sirlar", "Faqat magnit ta’sirlar.", "o‘tkazgich qizishi , kimyoviy va magnit ta’sirlar."]},
+  {"q": "To‘g’ri javobni toping: Konturdagi tok kuchi bir sekundda bir birlikka o‘zgarganda konturda hosil bo‘ladigan o‘zinduksiya EYuK ga son jixatdan teng bo‘lgan fizik kattalik...", "options": ["Induktivlik koeffitsienti deyiladi.", "o‘zinduksiya EYuK deyiladi.", "Magnit maydon induksiyasi deyiladi", "Magnit oqimi deyiladi."]},
+  {"q": "Gazlarda elektr toki qanday elektr zaryadlarning tartibli xarakati tufayli hosil bo‘ladi?", "options": ["Musbat , manfiy ionlar va elektronlar.", "elektron va musbat ionlar .", "Musbat va manfiy ionlar .", "Faqat elektronlar"]},
+  {"q": "Kemalar xalokatga uchraganda signallar xalqaro kelishuvga muvofiq 600 m to‘lqin uzunlikda beriladi. Shu signallar qanday chastotada beriladi? Elektromagnit to‘lqin tarqalish tezligi 300000 km/s", "options": ["500000", "600000", "800000", "900000"]},
+  {"q": "Amper qonunining ifodasidagi В kattalik nimani ifodalaydi?", "options": ["Magnit induksiyasini", "Amper kuchini", "Tok kuchini", "O’tkazgichning uzunligini"]},
+  {"q": "Samolyot radiolakatorlardan 9 x 104 m masofada bo‘lganda , necha sekunddan keyin yuborilgan signal qaytib qabul qilinadi? c = 3 x10 8 m/s.", "options": ["0,0006", "0,0004", "0,0003", "0,0007"]},
+  {"q": "Zanjir uchlaridagi kuchlanish 3 marta oshirilganda ajralgan quvvat 6 marta oshdi. Zanjirdan o‘tayotgan tok kuchi o‘zgaradimi?", "options": ["3 marta oshadi", "3 marta kamayadi", "6 marta oshadi", "6 marta kamayadi"]},
+  {"q": "Qanday elektron emissiya qizdirish tufayli vujudga keladi?", "options": ["Termoelektron emissiya", "Fotoelektron emissiya", "Elektrostatik emissiya", "Avtoelektron emissiya"]},
+  {"q": "4 kaskadli kuchaytirgichning kuchaytirish koeffitsientlari mos ravishda 10,5,2 va 20 ga teng. Umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["1000", "500", "5", "100"]},
+  {"q": "Amper qonunining ifodasidagi sin α kattalik nimani ifodalaydi?", "options": ["burchakni", "Amper kuchini", "Tok kuchini", "O’tkazgichning uzunligini"]},
+  {"q": "Qanday elektron emissiya yorug’lik tasirida vujudga keladi?", "options": ["Fotoelektron emissiya", "Termoelektron emissiya", "Elektrostatik emissiya", "Avtoelektron emissiya"]},
+  {"q": "2 kaskadli kuchaytirgichning kuchaytirish koeffitsientlari mos ravishda 1000 va 20 ga teng. Umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["20 000", "980", "1020", "50"]},
+  {"q": "Bir jinsli magnit zanjiri uchun to‘liq tok qonuni ifodasida ω nimani ifodalaydi.", "options": ["O’ramlar sonini", "Tok kuchini", "Kuchlanishni", "O’tkazgich uzunligini"]},
+  {"q": "Quyida keltirilganlardan qaysi birlari elektrovakuum priborlarga kiradi?", "options": ["Tetrod, pentod, klistron, magnetron", "qarshilik,sigim, reostat", "Stabilitron, gazotron, reostat", "Kuchaytirgich, ossillograf, elektron mikroskop"]},
+  {"q": "Parallel ulangan R1=10 Om va R2=20 Om bo’lgan qarshiliklarning umumiy qiymatini aniqlang.", "options": ["10,00", "8,00", "12,00", "15,00"]},
+  {"q": "Amper qonunining ifodasidagi L kattalik nimani ifodalaydi?", "options": ["O’tkazgichning uzunligini", "Amper kuchini", "Tok kuchini", "Magnit induksiyasini"]},
+  {"q": "Qanday elektron emissiya o’z-o’zidan yuzaga keladi?", "options": ["Elektrostatik emissiya", "Termoelektron emissiya", "Fotoelektron emissiya", "Avtoelektron emissiya"]},
+  {"q": "5 kaskadli kuchaytirgichning kuchaytirish koeffitsientlari mos ravishda 10, 2, 5, 100 va 20 ga teng. Umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["200 000", "9800", "10200", "500"]},
+  {"q": "Bir jinsli magnit zanjiri uchun to‘liq tok qonuni ifodasida l nimani ifodalaydi.", "options": ["O’tkazgich uzunligini", "Tok kuchini", "Kuchlanishni", "O’ramlar sonini"]},
+  {"q": "Quyida keltirilganlardan qaysi birlari electron elektrovakuum priborlariga kiradi?", "options": ["Tetrod, pentod, triod, diod", "qarshilik,sigim, reostat", "Stabilitron, gazotron, klistron, magnetron", "Kuchaytirgich, ossillograf, elektron mikroskop"]},
+  {"q": "Amper qonunining ifodasidagi I kattalik nimani ifodalaydi?", "options": ["Tok kuchini", "Amper kuchini", "Magnit induksiyasini", "O’tkazgichning uzunligini"]},
+  {"q": "Qanday elektron emissiya o’z-o’zidan yuzaga keladi?", "options": ["Avtoelektron emissiya", "Termoelektron emissiya", "Fotoelektron emissiya", "Elektrostatik emissiya"]},
+  {"q": "3 kaskadli kuchaytirgichning kuchaytirish koeffitsientlari mos ravishda 100, 200 va 50 ga teng. Umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["1 000 000", "350", "1000", "5000"]},
+  {"q": "Bir jinsli magnit zanjiri uchun to‘liq tok qonuni ifodasida H nimani ifodalaydi.", "options": ["Magnit maydon kuchlanganligini", "Tok kuchini", "O’tkazgich uzunligini", "O’ramlar sonini"]},
+  {"q": "Quyida keltirilganlardan qaysi birlari ion elektrovakuum priborlariga kiradi?", "options": ["Stabilitron, gazotron, klistron, magnetron", "qarshilik,sigim, reostat", "Tetrod, pentod, triod, diod", "Kuchaytirgich, ossillograf, elektron mikroskop"]},
+  {"q": "Parallel ulangan R1=1 Om va R2=2 Om bo’lgan qarshiliklarning umumiy qiymatini aniqlang.", "options": ["0,66", "3", "2", "1"]},
+  {"q": "Akseptor aralashmali o‘tkazgichlar qanday tipdagi o‘tkazuvchanlikka ega?", "options": ["Asosan teshikli o‘tkazuvchanlikka.", "Asosan elektron o‘tkazuvchanlikka.", "Teng miqdorda elektron va teshikli o‘tkazuvchanlikka", "Elektr tokini o‘tkazmaydilar."]},
+  {"q": "Kuchaytirish koeffitsienti 30 ga, ichki qarshiligi 300 Om ga teng bo‘lgan triodning xarakteristika tikligini aniqlang.", "options": ["0,1", "0,05", "0,2", "0,15"]},
+  {"q": "O‘zgaruvchan tok deb ……………………………………. .", "options": ["o‘z yo‘nalishi va qiymatini o‘zgartirib turadigan tokka aytiladi.", "o‘z qiymatini o‘zgartirib turadigan tokka aytiladi.", "Yo‘nalishini o‘zgartirmaydigan tokka aytiladi", "Qiymatini o‘zgartirmaydigan tokka aytiladi."]},
+  {"q": "O‘zgaruvchan tokning to‘lqin uzunligini ko‘rsatib bering. Chastotasi 50 Gertsga teng.", "options": ["6 000 000 m", "600 km.", "300 000 m.", "500 000 m."]},
+  {"q": "Triodning kuchaytirish koeffitsienti asosan qanday qiymatlar chegarasida bo‘lishini ko‘rsatib bering.", "options": ["4 – 100.", "100 – 300.", "500 – 1000.", "5 – 100."]},
+  {"q": "Generator qanday energiyani qanday ko‘rinishdagi energiyaga aylantirib beradi?", "options": ["Mexanik energiyani elektr energiyaga.", "Elektr energiyani mexanik energiyaga.", "Yoruglik energiyasini mexanik energiyaga", "Yoruglik energiyasini elektr energiyasiga."]},
+  {"q": "Chastotasi 3 1010 Gerts bo‘lgan elektromagnit to‘lqin uzunligi nimaga teng bo‘ladi?", "options": ["0,01 m", "10 m", "1 m", "100 m"]},
+  {"q": "Donor aralashmali o‘tkazgichlar qanday tipdagi o‘tkazuvchanlikka ega?", "options": ["Asosan elektron o‘tkazuvchanlikka.", "Asosan teshikli o‘tkazuvchanlikka.", "Teng miqdorda elektron va teshikli o‘tkazuvchanlikka", "Elektr tokini o‘tkazmaydilar."]},
+  {"q": "Aralashmasiz yarim o‘tkazgichlar qanday tipdagi o‘tkazuvchanlikka ega?", "options": ["Teng miqdorda elektron va teshikli o‘tkazuvchanlikka.", "Asosan teshikli o‘tkazuvchanlikka.", "asosan elektr o‘tkazuvchanlikka.", "elektr tokini o‘tkazmaydilar"]},
+  {"q": "Yoruglik tufayli yuzaga keladigan emissiyaning turi?", "options": ["Fotoelektron.", "Elektrostatik.", "Termoelektron.", "Avtoelektron."]},
+  {"q": "Triodning ichki tenglamasidagi K kattalik nimani ifodalaydi?", "options": ["Kuchaytirish koeffitsientini.", "Xarakteristika tikligini.", "Ichki qarshiligini.", "Tok kuchini"]},
+  {"q": "Elektr payalnigi 220 V kuchlanish va 0,2 A tok kuchiga mo‘ljallangan. Payalnik quvvatini hisoblang?", "options": ["44", "42", "40", "22"]},
+  {"q": "Tebrnish konturining tabranish davrini aniqlash fomulasidagi L nimani ifodalaydi?", "options": ["Induktivlik qiymatini", "Kondensator sig’imini", "tabranish davrini", "Kondensatordagi tok kuchini"]},
+  {"q": "Tebrnish konturining tabranish davrini aniqlash fomulasidagi T nimani ifodalaydi?", "options": ["tabranish davrini", "Kondensator sig’imini", "Induktivlik qiymatini", "Kondensatordagi tok kuchini"]},
+  {"q": "Elektron lampalarda katodni cho‘glatish uchun unga necha volt kuchlanish beriladi?", "options": ["2 - 30 V", "20 -100 V", "4 - 60 V", "35-100 V"]},
+  {"q": "Toza xoldagi yarim o‘tkazgichlar qanday tipdagi o‘tkazuvchanlikka ega?", "options": ["Teng miqdorda elektron va teshikli o‘tkazuvchanlikka", "Asosan elektron o‘tkazuvchanlikka.", "Asosan teshikli o‘tkazuvchanlikka.", "Elektr tokini o‘tkazmaydilar."]},
+  {"q": "Triodning ichki tenglamasidagi S kattalik nimani ifodalaydi?", "options": ["Xarakteristika tikligini.", "Ichki qarshiligini.", "Tok kuchini", "Kuchaytirish koeffitsientini."]},
+  {"q": "Oddiy sharoitda o‘z-o‘zidan yuzaga keladigan emissiyaning turi? Avtoelektron Termoelektron Elektrostatik Fotoelektron", "options": ["1,3", "1", "2", "3"]},
+  {"q": "Ichki qarshiligi 10 ga, xarakteristika tikligi 50 ga teng bo‘lgan triodning kuchaytirish koeffitsientini aniqlang?", "options": ["500", "100", "40", "60"]},
+  {"q": "Tebrnish konturining tabranish davrini aniqlash fomulasidagi C nimani ifodalaydi?", "options": ["Kondensator sig’imini", "Induktivlik qiymatini", "tabranish davrini", "Kondensatordagi tok kuchini"]},
+  {"q": "O‘zgaruvchan tok davri 1 s bo’lsa, bu tokning to‘lqin uzunligini aniqlang?", "options": ["3 105 km.", "3 106 km.", "3 104 km.", "3 109 km."]},
+  {"q": "To‘gri javobni toping. Tebranish konturidagi kondensatorning sigimini 4 marta oshirsak , tebranish davri kanday o‘zgaradi?", "options": ["2 marta oshadi.", "4 marta kamayadi.", "2 marta kamayadi", "4 marta oshadi."]},
+  {"q": "Triodning ichki tenglamasidagi R kattalik nimani ifodalaydi?", "options": ["Ichki qarshiligini.", "Xarakteristika tikligini.", "Tok kuchini", "Kuchaytirish koeffitsientini."]},
+  {"q": "Трансформациялаш коэффициенти 5 га тенг. Трансформаторнинг бирламчи чўлгами 220 В кучланишга уланган. Иккиламчи чўлгам учларидаги кучланиш топилсин?", "options": ["44", "22", "88", "36"]},
+  {"q": "To‘gri javobni toping. Mexanik energiyani elektr energiyasiga aylantirib beruvchi qurilma:", "options": ["Generatorlar", "Galvanik elementlar va akkumulatorlar", "Fotoelementlar", "Termoelementlar va magnitogidrodinimik generatorlar"]},
+  {"q": "Nur energiyasini elektr energiyaga aylantirib beradigan qurilma:", "options": ["Fotoelementlar.", "Generatorlar.", "Magnitogidrodinimik generatorlar.", "Termoelementlar."]},
+  {"q": "Tebranish konturidagi kondensatorning sigimini 4 F ga oshirsak, radiopriyomnikning konturiga sozlangan elektromagnit to‘lqin uzunligi qanday o‘zgaradi?", "options": ["2 marta oshadi.", "4 marta oshadi", "4 marta kamayadi.", "2 marta kamayadi."]},
+  {"q": "To‘gri javobni toping. Tebranish konturidagi induktivlik g’altagining qiymatini 4 marta oshirsak, tebranish davri kanday o‘zgaradi?", "options": ["2 marta oshadi.", "2 marta kamayadi", "4 marta kamayadi.", "4 marta oshadi."]},
+  {"q": "Жоуль-Ленц qонуни formulasida Q nimani ифодалайди?", "options": ["Issiqlik miqdorini.", "Tok kuchini.", "Kuchlanishni.", "Qarshilikni."]},
+  {"q": "Zanjir uchlaridagi kuchlanishni 2 marta oshirilganda ajralgan quvvat 4 marta oshdi. Zanjirdan o’tayotgan ok kuchi o’zgaradimi?", "options": ["2 marta oshadi", "2 marta kamayadi", "4 marta oshadi", "4 marta kamayadi"]},
+  {"q": "7000 o’ramga ega bo’lgan transformator ikkilamchi cho’lg’amining uchlaridagi kuchlanish 210 V bo’lsa, 2000 o’ramga ega bo’lgan birinchi cho’lg’amning uchlaridagi kuchlanish nimaga teng?", "options": ["60", "30", "105", "70"]},
+  {"q": "Kuchlanishni 11 V dan 44 V gacha kuchaytiruvchi transformatorning birinchi cho’lg’amida 100 o’ram bor. Ikkinchi cho’lg’amida o’ramlar soni nechta?", "options": ["400", "330", "350", "255"]},
+  {"q": "Magnit maydonida uchib borayotganda zaryadga Lorens kuchi ta’sir etadi. Agar magnit maydonning induksiyasi 4 marta va zaryad tengligini xam 4 marta oshirsak, zaryadga ta’sir etuvchi kuch љanday њzgaradi? Induksiya vektori zaryad tezligiga perpendikulyar yњnalgan. Berilgan javoblardan tњјrisini toping.", "options": ["16 мarta oshadi", "16 marta kamayadi", "8 marta oshadi", "8 marta kamayadi"]},
+  {"q": "Radiostansiyaning peredatchigi 3 106 Gs chastotada ishlaydi. Agar s=300000 km/s bo’lsa, elektromagnit to’lqin uzunligi topilsin.", "options": ["100", "36", "40", "60"]},
+  {"q": "Kirxgofning 1 -chi qonunida zanjir tuguniga kelayotgan toklar zanjir tugunidan chiqayotgan toklarga teng bo’ladimi?", "options": ["Bo’ladi.", "Bo’lmaydi.", "Katta bo’ladi.", "Kichik bo’ladi."]},
+  {"q": "Tebranish konturidagi kondensatorning sig’imini 4 marta oshirsak , tebranish davri qanday o’zgaradi?", "options": ["2 marta oshadi", "2 marta kamayadi", "4 marta oshadi", "4 marta kamayadi"]},
+  {"q": "Transformatsiyalash koeffitsenti 10 ga teng transformatorning ikkilamchi Cho’lg’ami 10 V kuchlanishga ulangan. Birlamchi cho’lg’am uchlaridagi kuchlanish topilsin.", "options": ["100", "44", "88", "22"]},
+  {"q": "Qarshiligi 100 Om bo’lgan dazmol zanjiridan 1 minutda 2 A tok o’tganda qancha energiya sarflaydi?", "options": ["24000 Vt", "28000 Vt", "32000 Vt", "26000 Vt"]},
+  {"q": "Vostok kosmik kemasida o’rnatilgan peredatchik 20 MGs chastotada ishlasa u chiqarayotgan radioto’lqin uzunligi aniqlansin. C=3*108 m/s ga teng.", "options": ["15", "150", "60", "600"]},
+  {"q": "Aktiv uzunligi 1 m bo’lgan o’tkazgichdan 50 A tok o’tganda unga ta’sir etuvchi kuch topilsin. Magnit maydon induksiyasi 0,1 Tl bo’lib tokka tik yo’nalgan.", "options": ["5", "10", "15", "50"]},
+  {"q": "Transformator birlamchi cho’lg’amida kuchlanish 220 V, undagi tok kuchi 0,5 A. Ikkilamchi cho’lg’am uchlaridagi kuchlanish 10 V. Tok kuchi 9 A bo’lsa, transformatorning FIK prosentlarda topilsin.", "options": ["81,8", "82,3", "79,2", "85,4"]},
+  {"q": "Radiostansiya radioperedatchigi 1 000 000 Gs chastotada ishlasa tarqalayotgan elektromagnit to’lqinlarining to’lqin uzunligi aniqlansin. Elektromagnit to’lqinlarining tarqalish tezligi 300 000 km/s.", "options": ["300", "250", "600", "750"]},
+  {"q": "To’g’ri javobni toping: Elektrolitda tok o’tganda katodda ajralib chiqqan modda massasi ....", "options": ["elektrolitdan o’tgan zaryad miqdoriga to’g’ri proporsional bo’lib, moddaning turiga іam bog’liq bo’ladi;", "elektrolitdan o’tgan tok kuchiga va modda turiga bog’liq bo’ladi;", "elektrolitdan o’tgan tok kuchiga va tok o’tish vaqtiga bog’liq;", "elektrolitdan o’tgan tok kuchiga , tok o’tish vaqtiga va modda turiga bog’liq."]},
+  {"q": "Samolyot radiolakatorlari 9 x 104 m masofada bo’lganda, necha sekunddan keyin yuborilgan signal qaytib qabul etiladi? C = 3 x108 m/s.", "options": ["0,0006", "0,0004", "0,0003", "0,0007"]},
+  {"q": "Quyidagi sxemada R1=5 Om va R2=4 Om bo’lgan o’tkazgichlarning umumiy qarshiligini hisoblang. Ampermetr ko’rsatishi 2 A ga teng.", "options": ["2,2", "2,3", "2", "2,4"]},
+  {"q": "Ketma-ket ulangan R1=100 Om va R2=200 Om bo’lgan o’tkazgichlarning umumiy qarshiligini hisoblang.", "options": ["300", "200", "100", "400"]},
+  {"q": "Kuchaytirish koeffisienti 30 ga, ichki qarshiligi 300 Om ga teng bo’lgan triodning xarakteristika tikligini aniqlang.", "options": ["0,1", "0,05", "0,2", "0,15"]},
+  {"q": "Kuchaytirish koeffitsentlari mos ravishda 10, 35 va 20 ga teng bo’lgan uch kaskadli kuchaytirgichning umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["7000", "5000", "1000", "3500"]},
+  {"q": "Agar kuchaytirish koeffitsienti 500 ga , to’rdagi kuchlanish o’zgarishi 50 V ga teng bo’lsa, anoddagi kuchlanish o’zgarishini hisoblang.", "options": ["25000", "550", "450", "5000"]},
+  {"q": "Ikki kasakadli kuchaytirgichning umumiy kuchaytirish koeffitsienti 1000 ga teng. Agar birinchi kaskadning kuchaytirish koeffitsienti 50 ga teng bo’lsa ikkkinchi kaskadning kuchaytirish koeffitsientini hisoblang.", "options": ["20", "950", "1050", "500"]},
+  {"q": "Anoddagi tok kuchi o’zgarishi 22 ga, to’rdagi kuchlanish o’zgarishi 110 ga teng bo’lsa, triodning іarakteristika tikligini aniqlab bering.", "options": ["0,2", "5", "132", "88"]},
+  {"q": "Xarakteristika tikligi 10 ga, kuchaytirish koeffitsienti 1000 ga teng bo’lgan triodning ichki qarshiligini aniqlab bering.", "options": ["100", "990", "1010", "10000"]},
+  {"q": "Voltmetr qarshilik uchlaridagi kuchlanishni to‘gri o‘lchashi uchun unga nisbatan qanday ulanadi?", "options": ["Пaralel", "Ketma-ket", "Paralel va ketma-ket", "Aralash"]},
+  {"q": "Zanjir uchlaridagi kuchlanishni 2 marta oshirganda ajralgan quvvat 4 marta oshdi. Zanjirdan o‘tayotgan tok kuchi o‘zgaradimi?", "options": ["2 marta oshadi", "4 marta oshadi", "2 marta kamayadi", "4 marta kamayadi"]},
+  {"q": "Agar kuchaytirish koeffitsienti 500 ga, to‘rdagi kuchlanish o‘zgarishi 50 V ga teng bo‘lsa, anoddagi kuchlanish o‘zgarishini hisoblang.", "options": ["25000", "550", "200000", "5000"]},
+  {"q": "3500 o‘ramga ega bo‘lgan transformator ikkilamchi cho‘lјamining uchlaridagi kuchlanish 105 V bo‘lsa, 1000 o‘ramga ega bo‘lgan birinchi cho‘lјamning uchlaridagi kuchlanish nimaga teng?", "options": ["105", "30", "70", "60"]},
+  {"q": "Kuchlanishni 220 V dan 660 V gacha kuchaytiruvchi transformatorning birinchi cho‘lјamida 850 o‘ram bor. Ikkinchi cho‘lјamida o‘ramlar soni nechta?", "options": ["2550", "3500", "4000", "1050"]},
+  {"q": "Magnit maydonida uchib borayotgan zaryadlangan zarrachaga Lorens kuchi ta’sir etadi. Agar magnit maydonning induksiyasi 2 marta va zaryad tengligini xam 2 marta oshirsak, zaryadlangan zarrachaga ta’sir etuvchi kuch єanday o‘zgaradi? Induksiya vektori zaryad tezligiga perpendikulyar yo‘nalgan. Berilgan javoblardan to‘јrisini toping.", "options": ["4 marta oshadi", "4 marta kamayadi", "2 marta kamayadi", "2 marta oshadi"]},
+  {"q": "Radiostansiyaning peredatchigi 6 106 Gs chastotada ishlaydi. Agar s=300000 km/s bo‘lsa, elektromagnit to‘lqin uzunligi topilsin.", "options": ["50", "18", "20", "30"]},
+  {"q": "Magnit maydon oqmi ortadi, agar ... 1. magnit maydon induksiyasi ortsa 2. magnit maydon induksiyasi kamaysa 3. magnit maydonni kesib o‘tuvchi yuza kamaysa 4. magnit aydonni kesib o‘tuvchi yuza oshsa", "options": ["1,4", "1", "2", "1,3"]},
+  {"q": "Elektr tokining quvvati ......", "options": ["Tok kuchi va kuchlanishga bog’liq.", "Faqat tok kuchiga bog’liq", "Faqat kuchlanishga bog’liq.", "Faqat єshilikga bog’liq."]},
+  {"q": "Berilgan o‘lchov birliklar orasidan induktivlik koeffitsientining o‘lchov birligini toping.", "options": ["Genri", "Veber", "Volt", "tesla"]},
+  {"q": "Kirish kuchlanishi 110 V ga, chiqish kuchlanishi 220 V ga teng bo‘lgan kuchaytirgichning kuchaytirish koeffitsientini aniqlab bering.", "options": ["2", "22", "110", "330"]},
+  {"q": "Kuchaytirish koeffitsienti 10 ga, anoddagi kuchlanish o‘zgarishi 220 V ga teng bo‘lgan kuchaytirgichning to‘rdagi kuchlanishini aniqlab bering.", "options": ["22", "2200", "230", "210"]},
+  {"q": "250 va 190 Om qarshilikka ega bo‘lgan ikkita elektr lampasi 220 V kuchlanishli tok manbaiga ketma-ket ulangan. Lampalardagi tok kuchini hisoblang?", "options": ["0,5", "0,4", "0,3", "0,2"]},
+  {"q": "Zanjir bir qismidagi tok kuchi ……….. .", "options": ["Kuchlanishga to‘g’ri va qarshilikka teskari proporsional.", "Kuchlanish va qarshilik ko‘paytmasiga teng;", "qarshilikka to‘g’ri va kuchlanishga teskari proporsional.", "o‘tkazgichdan vaqt birligida o‘tgan zaryad miqdoriga teng."]},
+  {"q": "To‘g’ri javobni toping: o‘tkazgich kesim yuzasi 2 marta ortganda , uning qarshiligi ………………………… .", "options": ["2 marta kamayadi", "2 marta ortadi", "4 marta kamayadi", "4 marta ortadi"]},
+  {"q": "To‘g’ri javobni toping: Tebranish konturining tebranish davri, oshadi, agar .... 1. elektr sig’imi oshsa 2. elektr sig’imi kamaysa 3. induktivlik oshsa 4. Induktivlik kamaysa.", "options": ["1,3", "1,4", "2,3", "2,4"]},
+  {"q": "Uzunligi 0,7 m bo‘lgan o‘tkazgich indukцiyasi 0,1 Tl ga teng bo‘lgan magnit maydon kuch chiziєlariga tik ravishda joylashtirilgan. o‘tkazgichdan 70 A tok o‘tganda unga ta’sir эtuvchi kuch topilsin.", "options": ["4,9", "0,49", "1", "0,1"]},
+  {"q": "Kuchaytiruvchi transformator yordamida 22 V li kuchlanishni 110 V gacha kuchaytirish mumkin. Agar transformator birlamchi cho‘lg’ami 200 o‘ramdan iborat bo‘lsa, uning ikkilamchi cho‘lјamidagi o‘ramlar soni qancha?", "options": ["1000", "2000", "3000", "400"]},
+  {"q": "Kuchaytirish koeffitsientlari mos ravishda 10, 35 va 20 ga teng bo‘lgan uch kaskadli kuchaytirgichning umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["7000", "3500", "1000", "5000"]},
+  {"q": "To‘g’ri javobni toping: Elektron zaryadining qiymati nimaga teng? 1. 9,65 x 104 kl/mol 2. 9,11 x 10-31 kg 3. 3,00 x 108 m/s 4. 1,602 x 10-19 kl", "options": ["4", "2", "3", "1"]},
+  {"q": "To‘g’ri javobni toping: o‘tkazgich uzunligi 4 marta organda, uning qarshiligi qanday o‘zgaradi?", "options": ["4 marta ortadi", "4 marta kamayadi", "6 marta ortadi", "6 marta kamayadi"]},
+  {"q": "Metall o‘tkazgichdan tok o‘tganda qanday ta’sirlar kuzatiladi?", "options": ["qizishi va magnit ta’sirlar.", "qizishi va kimyoviy ta’sirlar", "Faqat magnit ta’sirlar.", "o‘tkazgich qizishi , kimyoviy va magnit ta’sirlar."]},
+  {"q": "To‘g’ri javobni toping: Konturdagi tok kuchi bir sekundda bir birlikka o‘zgarganda konturda hosil bo‘ladigan o‘zinduksiya EYuK ga son jixatdan teng bo‘lgan fizik kattalik...", "options": ["Induktivlik koeffitsienti deyiladi.", "o‘zinduksiya EYuK deyiladi.", "Magnit maydon induksiyasi deyiladi", "Magnit oєimi deyiladi."]},
+  {"q": "Gazlarda elektr toki qanday elektr zaryadlarning tartibli xarakati tufayli hosil bo‘ladi?", "options": ["Musbat , manfiy ionlar va elektronlar.", "elektron va musbat ionlar .", "Musbat va manfiy ionlar .", "Faqat elektronlar"]},
+  {"q": "Kemalar xalokatga uchraganda signallar xalqaro kelishuvga muvofiq 600 m to‘lqin uzunlikda beriladi. Shu signallar qanday chastotada beriladi? Elektromagnit to‘lqin tarqalish tezligi 300000 km/s", "options": ["500000", "600000", "800000", "900000"]},
+  {"q": "Amper qonunining ifodasidagi В kattalik nimani ifodalaydi?", "options": ["Magnit induksiyasini", "Amper kuchini", "Tok kuchini", "O’tkazgichning uzunligini"]},
+  {"q": "Samolyot radiolakatorlardan 9 x 104 m masofada bo‘lganda , necha sekunddan keyin yuborilgan signal qaytib qabul qilinadi? c = 3 x10 8 m/s.", "options": ["0,0006", "0,0004", "0,0003", "0,0007"]},
+  {"q": "Zanjir uchlaridagi kuchlanish 3 marta oshirilganda ajralgan quvvat 6 marta oshdi. Zanjirdan o‘tayotgan tok kuchi o‘zgaradimi?", "options": ["3 marta oshadi", "3 marta kamayadi", "6 marta oshadi", "6 marta kamayadi"]},
+  {"q": "Qanday elektron emissiya qizdirish tufayli vujudga keladi?", "options": ["Termoelektron emissiya", "Fotoelektron emissiya", "Elektrostatik emissiya", "Avtoelektron emissiya"]},
+  {"q": "4 kaskadli kuchaytirgichning kuchaytirish koeffitsientlari mos ravishda 10,5,2 va 20 ga teng. Umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["1000", "500", "5", "100"]},
+  {"q": "Amper qonunining ifodasidagi sin α kattalik nimani ifodalaydi?", "options": ["burchakni", "Amper kuchini", "Tok kuchini", "O’tkazgichning uzunligini"]},
+  {"q": "Qanday elektron emissiya yorug’lik tasirida vujudga keladi?", "options": ["Fotoelektron emissiya", "Termoelektron emissiya", "Elektrostatik emissiya", "Avtoelektron emissiya"]},
+  {"q": "2 kaskadli kuchaytirgichning kuchaytirish koeffitsientlari mos ravishda 1000 va 20 ga teng. Umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["20 000", "980", "1020", "50"]},
+  {"q": "Bir jinsli magnit zanjiri uchun to‘liq tok qonuni ifodasida ω nimani ifodalaydi.", "options": ["O’ramlar sonini", "Tok kuchini", "Kuchlanishni", "O’tkazgich uzunligini"]},
+  {"q": "Quyida keltirilganlardan qaysi birlari elektrovakuum priborlarga kiradi?", "options": ["Tetrod, pentod, klistron, magnetron", "qarshilik,sigim, reostat", "Stabilitron, gazotron, reostat", "Kuchaytirgich, ossillograf, elektron mikroskop"]},
+  {"q": "Parallel ulangan R1=10 Om va R2=20 Om bo’lgan qarshiliklarning umumiy qiymatini aniqlang.", "options": ["10,00", "8,00", "12,00", "15,00"]},
+  {"q": "Amper qonunining ifodasidagi L kattalik nimani ifodalaydi?", "options": ["O’tkazgichning uzunligini", "Amper kuchini", "Tok kuchini", "Magnit induksiyasini"]},
+  {"q": "Qanday elektron emissiya o’z-o’zidan yuzaga keladi?", "options": ["Elektrostatik emissiya", "Termoelektron emissiya", "Fotoelektron emissiya", "Avtoelektron emissiya"]},
+  {"q": "5 kaskadli kuchaytirgichning kuchaytirish koeffitsientlari mos ravishda 10, 2, 5, 100 va 20 ga teng. Umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["200 000", "9800", "10200", "500"]},
+  {"q": "Bir jinsli magnit zanjiri uchun to‘liq tok qonuni ifodasida l nimani ifodalaydi.", "options": ["O’tkazgich uzunligini", "Tok kuchini", "Kuchlanishni", "O’ramlar sonini"]},
+  {"q": "Quyida keltirilganlardan qaysi birlari electron elektrovakuum priborlariga kiradi?", "options": ["Tetrod, pentod, triod, diod", "qarshilik,sigim, reostat", "Stabilitron, gazotron, klistron, magnetron", "Kuchaytirgich, ossillograf, elektron mikroskop"]},
+  {"q": "Amper qonunining ifodasidagi I kattalik nimani ifodalaydi?", "options": ["Tok kuchini", "Amper kuchini", "Magnit induksiyasini", "O’tkazgichning uzunligini"]},
+  {"q": "Qanday elektron emissiya o’z-o’zidan yuzaga keladi?", "options": ["Avtoelektron emissiya", "Termoelektron emissiya", "Fotoelektron emissiya", "Elektrostatik emissiya"]},
+  {"q": "3 kaskadli kuchaytirgichning kuchaytirish koeffitsientlari mos ravishda 100, 200 va 50 ga teng. Umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["1 000 000", "350", "1000", "5000"]},
+  {"q": "Bir jinsli magnit zanjiri uchun to‘liq tok qonuni ifodasida H nimani ifodalaydi.", "options": ["Magnit maydon kuchlanganligini", "Tok kuchini", "O’tkazgich uzunligini", "O’ramlar sonini"]},
+  {"q": "Quyida keltirilganlardan qaysi birlari ion elektrovakuum priborlariga kiradi?", "options": ["Stabilitron, gazotron, klistron, magnetron", "qarshilik,sigim, reostat", "Tetrod, pentod, triod, diod", "Kuchaytirgich, ossillograf, elektron mikroskop"]},
+  {"q": "Parallel ulangan R1=1 Om va R2=2 Om bo’lgan qarshiliklarning umumiy qiymatini aniqlang.", "options": ["0,66", "3", "2", "1"]},
+  {"q": "Akseptor aralashmali o‘tkazgichlar qanday tipdagi o‘tkazuvchanlikka ega?", "options": ["Asosan teshikli o‘tkazuvchanlikka.", "Asosan elektron o‘tkazuvchanlikka.", "Teng miqdorda elektron va teshikli o‘tkazuvchanlikka", "Elektr tokini o‘tkazmaydilar."]},
+  {"q": "Kuchaytirish koeffitsienti 30 ga, ichki qarshiligi 300 Om ga teng bo‘lgan triodning xarakteristika tikligini aniqlang.", "options": ["0,1", "0,05", "0,2", "0,15"]},
+  {"q": "O‘zgaruvchan tok deb ……………………………………. .", "options": ["o‘z yo‘nalishi va qiymatini o‘zgartirib turadigan tokka aytiladi.", "o‘z qiymatini o‘zgartirib turadigan tokka aytiladi.", "Yo‘nalishini o‘zgartirmaydigan tokka aytiladi", "Qiymatini o‘zgartirmaydigan tokka aytiladi."]},
+  {"q": "O‘zgaruvchan tokning to‘lqin uzunligini ko‘rsatib bering. Chastotasi 50 Gertsga teng.", "options": ["6 000 000 m", "600 km.", "300 000 m.", "500 000 m."]},
+  {"q": "Triodning kuchaytirish koeffitsienti asosan qanday qiymatlar chegarasida bo‘lishini ko‘rsatib bering.", "options": ["4 – 100.", "100 – 300.", "500 – 1000.", "5 – 100."]},
+  {"q": "Generator qanday energiyani qanday ko‘rinishdagi energiyaga aylantirib beradi?", "options": ["Mexanik energiyani elektr energiyaga.", "Elektr energiyani mexanik energiyaga.", "Yoruglik energiyasini mexanik energiyaga", "Yoruglik energiyasini elektr energiyasiga."]},
+  {"q": "Chastotasi 3 1010 Gerts bo‘lgan elektromagnit to‘lqin uzunligi nimaga teng bo‘ladi?", "options": ["0,01 m", "10 m", "1 m", "100 m"]},
+  {"q": "Donor aralashmali o‘tkazgichlar qanday tipdagi o‘tkazuvchanlikka ega?", "options": ["Asosan elektron o‘tkazuvchanlikka.", "Asosan teshikli o‘tkazuvchanlikka.", "Teng miqdorda elektron va teshikli o‘tkazuvchanlikka", "Elektr tokini o‘tkazmaydilar."]},
+  {"q": "Aralashmasiz yarim o‘tkazgichlar qanday tipdagi o‘tkazuvchanlikka ega?", "options": ["Teng miqdorda elektron va teshikli o‘tkazuvchanlikka.", "Asosan teshikli o‘tkazuvchanlikka.", "asosan elektr o‘tkazuvchanlikka.", "elektr tokini o‘tkazmaydilar"]},
+  {"q": "Yoruglik tufayli yuzaga keladigan emissiyaning turi?", "options": ["Fotoelektron.", "Elektrostatik.", "Termoelektron.", "Avtoelektron."]},
+  {"q": "Triodning ichki tenglamasidagi K kattalik nimani ifodalaydi?", "options": ["Kuchaytirish koeffitsientini.", "Xarakteristika tikligini.", "Ichki qarshiligini.", "Tok kuchini"]},
+  {"q": "Elektr payalnigi 220 V kuchlanish va 0,2 A tok kuchiga mo‘ljallangan. Payalnik quvvatini hisoblang?", "options": ["44", "42", "40", "22"]},
+  {"q": "Tebrnish konturining tabranish davrini aniqlash fomulasidagi L nimani ifodalaydi?", "options": ["Induktivlik qiymatini", "Kondensator sig’imini", "tabranish davrini", "Kondensatordagi tok kuchini"]},
+  {"q": "Tebrnish konturining tabranish davrini aniqlash fomulasidagi T nimani ifodalaydi?", "options": ["tabranish davrini", "Kondensator sig’imini", "Induktivlik qiymatini", "Kondensatordagi tok kuchini"]},
+  {"q": "Elektron lampalarda katodni cho‘glatish uchun unga necha volt kuchlanish beriladi?", "options": ["2 - 30 V", "20 -100 V", "4 - 60 V", "35-100 V"]},
+  {"q": "Toza xoldagi yarim o‘tkazgichlar qanday tipdagi o‘tkazuvchanlikka ega?", "options": ["Teng miqdorda elektron va teshikli o‘tkazuvchanlikka", "Asosan elektron o‘tkazuvchanlikka.", "Asosan teshikli o‘tkazuvchanlikka.", "Elektr tokini o‘tkazmaydilar."]},
+  {"q": "Triodning ichki tenglamasidagi S kattalik nimani ifodalaydi?", "options": ["Xarakteristika tikligini.", "Ichki qarshiligini.", "Tok kuchini", "Kuchaytirish koeffitsientini."]},
+  {"q": "Oddiy sharoitda o‘z-o‘zidan yuzaga keladigan emissiyaning turi? 1. Avtoelektron 2. Termoelektron 3. Elektrostatik 4. Fotoelektron", "options": ["1,3", "1.2", "2,4", "3,4"]},
+  {"q": "Ichki qarshiligi 10 ga, xarakteristika tikligi 50 ga teng bo‘lgan triodning kuchaytirish koeffitsientini aniqlang?", "options": ["500", "100", "40", "60"]},
+  {"q": "Tebrnish konturining tabranish davrini aniqlash fomulasidagi C nimani ifodalaydi?", "options": ["Kondensator sig’imini", "Induktivlik qiymatini", "tabranish davrini", "Kondensatordagi tok kuchini"]},
+  {"q": "O‘zgaruvchan tok davri 1 s bo’lsa, bu tokning to‘lqin uzunligini aniqlang?", "options": ["3 105 km.", "3 106 km.", "3 104 km.", "3 109 km."]},
+  {"q": "To‘gri javobni toping. Tebranish konturidagi kondensatorning sigimini 4 marta oshirsak , tebranish davri kanday o‘zgaradi?", "options": ["2 marta oshadi.", "4 marta kamayadi.", "2 marta kamayadi", "4 marta oshadi."]},
+  {"q": "Triodning ichki tenglamasidagi R kattalik nimani ifodalaydi?", "options": ["Ichki qarshiligini.", "Xarakteristika tikligini.", "Tok kuchini", "Kuchaytirish koeffitsientini."]},
+  {"q": "Трансформациялаш коэффициенти 5 га тенг. Трансформаторнинг бирламчи чўлгами 220 В кучланишга уланган. Иккиламчи чўлгам учларидаги кучланиш топилсин?", "options": ["44", "22", "88", "36"]},
+  {"q": "To‘gri javobni toping. Mexanik energiyani elektr energiyasiga aylantirib beruvchi qurilma:", "options": ["Generatorlar", "Galvanik elementlar va akkumulatorlar", "Fotoelementlar", "Termoelementlar va magnitogidrodinimik generatorlar"]},
+  {"q": "Nur energiyasini elektr energiyaga aylantirib beradigan qurilma:", "options": ["Fotoelementlar.", "Generatorlar.", "Magnitogidrodinimik generatorlar.", "Termoelementlar."]},
+  {"q": "Tebranish konturidagi kondensatorning sigimini 4 F ga oshirsak, radiopriyomnikning konturiga sozlangan elektromagnit to‘lqin uzunligi qanday o‘zgaradi?", "options": ["2 marta oshadi.", "4 marta oshadi", "4 marta kamayadi.", "2 marta kamayadi."]},
+  {"q": "To‘gri javobni toping. Tebranish konturidagi induktivlik g’altagining qiymatini 4 marta oshirsak, tebranish davri kanday o‘zgaradi?", "options": ["2 marta oshadi.", "2 marta kamayadi", "4 marta kamayadi.", "4 marta oshadi."]},
+  {"q": "Жоуль-Ленц qонуни formulasida Q nimani ифодалайди?", "options": ["Issiqlik miqdorini.", "Tok kuchini.", "Kuchlanishni.", "Qarshilikni."]},
+  {"q": "Zanjir uchlaridagi kuchlanishni 2 marta oshirilganda ajralgan quvvat 4 marta oshdi. Zanjirdan o’tayotgan ok kuchi o’zgaradimi?", "options": ["2 marta oshadi", "2 marta kamayadi", "4 marta oshadi", "4 marta kamayadi"]},
+  {"q": "7000 o’ramga ega bo’lgan transformator ikkilamchi cho’lg’amining uchlaridagi kuchlanish 210 V bo’lsa, 2000 o’ramga ega bo’lgan birinchi cho’lg’amning uchlaridagi kuchlanish nimaga teng?", "options": ["60", "30", "105", "70"]},
+  {"q": "Kuchlanishni 11 V dan 44 V gacha kuchaytiruvchi transformatorning birinchi cho’lg’amida 100 o’ram bor. Ikkinchi cho’lg’amida o’ramlar soni nechta?", "options": ["400", "330", "350", "255"]},
+  {"q": "Magnit maydonida uchib borayotganda zaryadga Lorens kuchi ta’sir etadi. Agar magnit maydonning induksiyasi 4 marta va zaryad tengligini xam 4 marta oshirsak, zaryadga ta’sir etuvchi kuch љanday њzgaradi? Induksiya vektori zaryad tezligiga perpendikulyar yњnalgan. Berilgan javoblardan tњјrisini toping.", "options": ["16 мarta oshadi", "16 marta kamayadi", "8 marta oshadi", "8 marta kamayadi"]},
+  {"q": "Radiostansiyaning peredatchigi 3 106 Gs chastotada ishlaydi. Agar s=300000 km/s bo’lsa, elektromagnit to’lqin uzunligi topilsin.", "options": ["100", "36", "40", "60"]},
+  {"q": "Kirxgofning 1 -chi qonunida zanjir tuguniga kelayotgan toklar zanjir tugunidan chiqayotgan toklarga teng bo’ladimi?", "options": ["Bo’ladi.", "Bo’lmaydi.", "Katta bo’ladi.", "Kichik bo’ladi."]},
+  {"q": "Tebranish konturidagi kondensatorning sig’imini 4 marta oshirsak , tebranish davri qanday o’zgaradi?", "options": ["2 marta oshadi", "2 marta kamayadi", "4 marta oshadi", "4 marta kamayadi"]},
+  {"q": "Transformatsiyalash koeffitsenti 10 ga teng transformatorning ikkilamchi Cho’lg’ami 10 V kuchlanishga ulangan. Birlamchi cho’lg’am uchlaridagi kuchlanish topilsin.", "options": ["100", "44", "88", "22"]},
+  {"q": "Qarshiligi 100 Om bo’lgan dazmol zanjiridan 1 minutda 2 A tok o’tganda qancha energiya sarflaydi?", "options": ["24000 Vt", "28000 Vt", "32000 Vt", "26000 Vt"]},
+  {"q": "Vostok kosmik kemasida o’rnatilgan peredatchik 20 MGs chastotada ishlasa u chiqarayotgan radioto’lqin uzunligi aniqlansin. C=3*108 m/s ga teng.", "options": ["15", "150", "60", "600"]},
+  {"q": "Aktiv uzunligi 1 m bo’lgan o’tkazgichdan 50 A tok o’tganda unga ta’sir etuvchi kuch topilsin. Magnit maydon induksiyasi 0,1 Tl bo’lib tokka tik yo’nalgan.", "options": ["5", "10", "15", "50"]},
+  {"q": "Transformator birlamchi cho’lg’amida kuchlanish 220 V, undagi tok kuchi 0,5 A. Ikkilamchi cho’lg’am uchlaridagi kuchlanish 10 V. Tok kuchi 9 A bo’lsa, transformatorning FIK prosentlarda topilsin.", "options": ["81,8", "82,3", "79,2", "85,4"]},
+  {"q": "Radiostansiya radioperedatchigi 1 000 000 Gs chastotada ishlasa tarqalayotgan elektromagnit to’lqinlarining to’lqin uzunligi aniqlansin. Elektromagnit to’lqinlarining tarqalish tezligi 300 000 km/s.", "options": ["300", "250", "600", "750"]},
+  {"q": "To’g’ri javobni toping: Elektrolitda tok o’tganda katodda ajralib chiqqan modda massasi ....", "options": ["elektrolitdan o’tgan zaryad miqdoriga to’g’ri proporsional bo’lib, moddaning turiga іam bog’liq bo’ladi;", "elektrolitdan o’tgan tok kuchiga va modda turiga bog’liq bo’ladi;", "elektrolitdan o’tgan tok kuchiga va tok o’tish vaqtiga bog’liq;", "elektrolitdan o’tgan tok kuchiga , tok o’tish vaqtiga va modda turiga bog’liq."]},
+  {"q": "Samolyot radiolakatorlari 9 x 104 m masofada bo’lganda, necha sekunddan keyin yuborilgan signal qaytib qabul etiladi? C = 3 x108 m/s.", "options": ["0,0006", "0,0004", "0,0003", "0,0007"]},
+  {"q": "Quyidagi sxemada R1=50 Om va R2=40 Om bo’lgan o’tkazgichlarning umumiy qarshiligini hisoblang. Ampermetr ko’rsatishi 2 A ga teng.", "options": ["222,2", "223,3", "221,1", "224,4"]},
+  {"q": "Ketma-ket ulangan R1=200 Om va R2=2000 Om bo’lgan o’tkazgichlarning umumiy qarshiligini hisoblang.", "options": ["2200", "1800", "10", "400 000"]},
+  {"q": "Kuchaytirish koeffisienti 30 ga, ichki qarshiligi 30 Om ga teng bo’lgan triodning xarakteristika tikligini aniqlang.", "options": ["1", "0", "60", "900"]},
+  {"q": "Kuchaytirish koeffitsentlari mos ravishda 5, 70 va 10 ga teng bo’lgan uch kaskadli kuchaytirgichning umumiy kuchaytirish koeffitsientini aniqlang.", "options": ["3500", "5000", "1000", "7000"]},
+  {"q": "Agar kuchaytirish koeffitsienti 1000 ga , to’rdagi kuchlanish o’zgarishi 25 V ga teng bo’lsa, anoddagi kuchlanish o’zgarishini hisoblang.", "options": ["25000", "550", "450", "5000"]},
+  {"q": "Ikki kasakadli kuchaytirgichning umumiy kuchaytirish koeffitsienti 2000 ga teng. Agar birinchi kaskadning kuchaytirish koeffitsienti 100 ga teng bo’lsa ikkkinchi kaskadning kuchaytirish koeffitsientini hisoblang.", "options": ["20", "950", "1050", "500"]},
+  {"q": "Anoddagi tok kuchi o’zgarishi 44 ga, to’rdagi kuchlanish o’zgarishi 220 ga teng bo’lsa, triodning іarakteristika tikligini aniqlab bering.", "options": ["0,2", "5", "176", "264"]},
+  {"q": "Xarakteristika tikligi 20 ga, kuchaytirish koeffitsienti 2000 ga teng bo’lgan triodning ichki qarshiligini aniqlab bering.", "options": ["100", "1980", "2020", "10000"]}
+];
+
+const LETTERS = ['A','B','D','E'];
+
+let userName = '';
+let quiz = [];
+let current = 0;
+let score = 0;
+let skipped = 0;
+let perTime = 60;
+let timer = null;
+let timeLeft = 0;
+let answered = false;
+let quizStartTime = 0;
+let quizElapsed = 0;
+let currentGroupVal = 'random';
+let wrongAnswers = []; // {q, chosen, correct}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function showToast(msg, dur=2200) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', dur);
+}
+
+function showScreen(id) {
+  ['home-screen','quiz-screen','result-screen'].forEach(s => {
+    const el = document.getElementById(s);
+    if (s === 'quiz-screen' || s === 'result-screen') el.style.display = 'none';
+    else { el.style.display = 'none'; el.classList.remove('active'); }
+  });
+  const el = document.getElementById(id);
+  if (id === 'quiz-screen') el.style.display = 'flex';
+  else if (id === 'result-screen') el.style.display = 'flex';
+  else { el.style.display = 'flex'; el.classList.add('active'); }
+  window.scrollTo(0,0);
+}
+
+function getGroupLabel(g) {
+  if (g === 'random') return '🎲 Tasodifiy';
+  const [from, to] = g.split(',').map(Number);
+  return `${Math.floor(from/30)+1}-guruh (${from+1}–${to})`;
+}
+
+function formatTime(sec) {
+  const m = Math.floor(sec/60), s = sec%60;
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+
+// ===== LOCAL STORAGE =====
+function getGlobalResults() {
+  try { return JSON.parse(localStorage.getItem('elektrotex_solo_results') || '{}'); } catch { return {}; }
+}
+function saveGlobalResult(groupVal, pct, correct, total, elapsed) {
+  const all = getGlobalResults();
+  const key = getGroupLabel(groupVal);
+  if (!all[key]) all[key] = [];
+  const existing = all[key].findIndex(r => r.name === userName);
+  const entry = { name: userName, pct, correct, total, elapsed };
+  if (existing >= 0) {
+    const old = all[key][existing];
+    if (pct > old.pct || (pct === old.pct && elapsed < old.elapsed)) all[key][existing] = entry;
+  } else {
+    all[key].push(entry);
+  }
+  localStorage.setItem('elektrotex_solo_results', JSON.stringify(all));
+}
+
+// ===== START =====
+function startTest() {
+  const name = document.getElementById('name-input').value.trim();
+  if (!name) { showToast('Ismingizni kiriting!'); return; }
+  userName = name;
+  localStorage.setItem('elektrotex_solo_name', name);
+
+  const groupVal = document.getElementById('group-input').value;
+  const countVal = document.getElementById('count-input').value;
+  const timeVal = parseInt(document.getElementById('time-input').value) || 60;
+
+  currentGroupVal = groupVal;
+  perTime = Math.max(10, Math.min(300, timeVal));
+
+  let indices;
+  if (groupVal === 'random') {
+    indices = shuffle([...Array(QUESTIONS.length).keys()]);
+  } else {
+    const [from, to] = groupVal.split(',').map(Number);
+    indices = shuffle([...Array(to-from).keys()].map(i => i+from));
+  }
+
+  const maxCount = countVal === 'all' ? indices.length : Math.min(parseInt(countVal), indices.length);
+  const selected = indices.slice(0, maxCount);
+
+  quiz = selected.map(i => {
+    const q = QUESTIONS[i];
+    const optIdx = shuffle([0,1,2,3].slice(0, q.options.length));
+    return { q: q.q, options: optIdx.map(j => q.options[j]), correct: optIdx.indexOf(0) };
+  });
+
+  current = 0; score = 0; skipped = 0; answered = false;
+  wrongAnswers = [];
+  quizStartTime = Date.now();
+  showScreen('quiz-screen');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const total = quiz.length;
+  const q = quiz[current];
+
+  document.getElementById('prog-text').textContent = `${current+1} / ${total}`;
+  document.getElementById('score-live').innerHTML = `✅ ${score} &nbsp; ❌ ${current - score - skipped}`;
+  document.getElementById('prog-fill').style.width = `${(current/total)*100}%`;
+  document.getElementById('q-number').textContent = `Savol ${current+1}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('next-btn').style.display = 'none';
+
+  const list = document.getElementById('options-list');
+  list.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-letter">${LETTERS[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => selectOption(i, btn);
+    li.appendChild(btn); list.appendChild(li);
+  });
+
+  // Timer
+  clearInterval(timer);
+  timeLeft = perTime;
+  const badge = document.getElementById('timer-badge');
+  badge.textContent = timeLeft; badge.classList.remove('urgent');
+  timer = setInterval(() => {
+    timeLeft--;
+    badge.textContent = timeLeft;
+    if (timeLeft <= 10) badge.classList.add('urgent');
+    if (timeLeft <= 0) { clearInterval(timer); autoSkip(); }
+  }, 1000);
+}
+
+function selectOption(idx, btn) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timer);
+  const q = quiz[current];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const isCorrect = idx === q.correct;
+  if (isCorrect) { btn.classList.add('correct'); score++; }
+  else {
+    btn.classList.add('wrong');
+    btns[q.correct].classList.add('correct');
+    wrongAnswers.push({ q: q.q, chosen: q.options[idx], correct: q.options[q.correct] });
+  }
+  document.getElementById('score-live').innerHTML = `✅ ${score} &nbsp; ❌ ${current+1 - score - skipped}`;
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function autoSkip() {
+  if (answered) return;
+  answered = true; skipped++;
+  const q = quiz[current];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach((b, i) => { b.disabled = true; if (i === q.correct) b.classList.add('correct'); });
+  wrongAnswers.push({ q: q.q, chosen: "⏱ O'tkazildi", correct: q.options[q.correct] });
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= quiz.length) {
+    clearInterval(timer);
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResults() {
+  clearInterval(timer);
+  quizElapsed = Math.round((Date.now() - quizStartTime) / 1000);
+  const total = quiz.length;
+  const pct = Math.round((score/total)*100);
+
+  document.getElementById('big-score').textContent = pct + '%';
+  let grade = pct >= 86 ? "🏆 A'lo!" : pct >= 71 ? '👍 Yaxshi' : pct >= 56 ? '📚 Qoniqarli' : '😔 Qoniqarsiz';
+  document.getElementById('score-label').textContent = `${grade} — ${score} ta to'g'ri, ${total} savol • ⏱ ${formatTime(quizElapsed)}`;
+  document.getElementById('r-correct').textContent = score;
+  document.getElementById('r-wrong').textContent = total - score - skipped;
+  document.getElementById('r-skipped').textContent = skipped;
+  document.getElementById('r-total').textContent = total;
+
+  saveGlobalResult(currentGroupVal, pct, score, total, quizElapsed);
+  renderGlobalLB();
+
+  document.getElementById('errors-body').classList.remove('open');
+  document.getElementById('errors-arrow').textContent = '▼';
+  showScreen('result-screen');
+}
+
+function renderGlobalLB() {
+  const all = getGlobalResults();
+  const key = getGroupLabel(currentGroupVal);
+  const results = (all[key] || []).sort((a,b) => b.correct - a.correct || a.elapsed - b.elapsed);
+  const container = document.getElementById('global-lb');
+  const medals = ['🥇','🥈','🥉'];
+  if (!results.length) { container.innerHTML = '<div class="lb-empty">Hali natija yo\'q</div>'; return; }
+  container.innerHTML = results.slice(0, 10).map((r, i) => `
+    <div class="lb-item ${r.name===userName?'me':''}">
+      <div class="lb-rank">${medals[i]||(i+1)}</div>
+      <div style="flex:1">
+        <div class="lb-name">${r.name}${r.name===userName?' 👈':''}</div>
+        <div class="lb-sub">${r.correct}/${r.total} to'g'ri • ⏱ ${formatTime(r.elapsed)}</div>
+      </div>
+      <div class="lb-score">${r.pct}%</div>
+    </div>
+  `).join('');
+}
+
+function toggleErrors() {
+  const body = document.getElementById('errors-body');
+  const arrow = document.getElementById('errors-arrow');
+  body.classList.toggle('open');
+  arrow.textContent = body.classList.contains('open') ? '▲' : '▼';
+  if (body.classList.contains('open')) renderErrors();
+}
+
+function renderErrors() {
+  const container = document.getElementById('errors-content');
+  if (!wrongAnswers.length) {
+    container.innerHTML = '<div style="color:var(--green);padding:12px;font-size:14px;">🎉 Barcha savollarga to\'g\'ri javob berdingiz!</div>';
+    return;
+  }
+  container.innerHTML = wrongAnswers.map((w, i) => `
+    <div class="err-item">
+      <div class="err-q"><strong>${i+1}.</strong> ${w.q}</div>
+      <div class="err-answers">
+        <div class="err-chosen">❌ Siz: ${w.chosen}</div>
+        <div class="err-correct">✅ To'g'ri: ${w.correct}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function goHome() {
+  clearInterval(timer);
+  showScreen('home-screen');
+}
+
+// Ismni saqlash
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('elektrotex_solo_name');
+  if (saved) document.getElementById('name-input').value = saved;
+});
+</script>
+</body>
+</html>
